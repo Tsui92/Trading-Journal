@@ -40,8 +40,23 @@ def trade_helper(trade) -> dict:
         "strategy": trade.get("strategy", ""),
         "comments": trade.get("comments", ""),
         "image": trade.get("image", ""),
+        "tags": trade.get("tags", []),
+        "playbook_id": trade.get("playbook_id", ""),
         "trade_date": trade["trade_date"],
         "created_at": trade["created_at"],
+    }
+
+
+def playbook_helper(playbook) -> dict:
+    return {
+        "id": str(playbook["_id"]),
+        "name": playbook["name"],
+        "description": playbook.get("description", ""),
+        "entry_rules": playbook.get("entry_rules", ""),
+        "exit_rules": playbook.get("exit_rules", ""),
+        "risk_management": playbook.get("risk_management", ""),
+        "notes": playbook.get("notes", ""),
+        "created_at": playbook["created_at"],
     }
 
 
