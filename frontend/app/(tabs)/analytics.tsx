@@ -117,6 +117,29 @@ export default function AnalyticsScreen() {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.title}>Trading Analytics</Text>
 
+      {/* Time Period Filter */}
+      <View style={styles.periodFilter}>
+        {TIME_PERIODS.map((period) => (
+          <TouchableOpacity
+            key={period.value}
+            style={[
+              styles.periodButton,
+              selectedPeriod === period.value && styles.periodButtonActive,
+            ]}
+            onPress={() => setSelectedPeriod(period.value)}
+          >
+            <Text
+              style={[
+                styles.periodButtonText,
+                selectedPeriod === period.value && styles.periodButtonTextActive,
+              ]}
+            >
+              {period.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
       {/* Overview Stats */}
       <View style={styles.statsGrid}>
         <View style={styles.statCard}>
