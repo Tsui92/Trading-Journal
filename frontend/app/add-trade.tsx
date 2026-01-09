@@ -1,0 +1,522 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TextInput,
+  TouchableOpacity,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Image,
+  ActivityIndicator,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { Picker } from '@react-native-picker/picker';
+import { useRouter } from 'expo-router';
+
+const EXPO_PUBLIC_BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+
+const SYMBOLS = ['US100', 'XAUUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'Other'];
+const POSITION_TYPES = ['Long', 'Short'];
+
+export default function AddTradeScreen() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+
+  // Form state
+  const [symbol, setSymbol] = useState('US100');
+  const [positionType, setPositionType] = useState('Long');
+  const [entryPrice, setEntryPrice] = useState('');
+  const [exitPrice, setExitPrice] = useState('');
+  const [lotSize, setLotSize] = useState('');
+  const [riskPercentage, setRiskPercentage] = useState('');
+  const [profitLoss, setProfitLoss] = useState('');
+  const [strategy, setStrategy] = useState('');
+  const [comments, setComments] = useState('');
+  const [tradeDate, setTradeDate] = useState(new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [image, setImage] = useState('');
+
+  const pickImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Please allow access to your photos');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.5,
+      base64: true,
+    });
+
+    if (!result.canceled && result.assets[0].base64) {
+      setImage(`data:image/jpeg;base64,${result.assets[0].base64}`);
+    }
+  };
+
+  const takePhoto = async () => {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Please allow camera access');
+      return;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.5,
+      base64: true,
+    });
+
+    if (!result.canceled && result.assets[0].base64) {
+      setImage(`data:image/jpeg;base64,${result.assets[0].base64}`);
+    }
+  };
+
+  const handleSubmit = async () => {
+    // Validation
+    if (!symbol || !entryPrice || !exitPrice || !lotSize || !riskPercentage || !profitLoss) {
+      Alert.alert('Error', 'Please fill in all required fields');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const tradeData = {
+        symbol,
+        position_type: positionType,
+        entry_price: parseFloat(entryPrice),
+        exit_price: parseFloat(exitPrice),
+        lot_size: parseFloat(lotSize),
+        risk_percentage: parseFloat(riskPercentage),
+        profit_loss: parseFloat(profitLoss),
+        strategy,
+        comments,
+        image,
+        trade_date: tradeDate.toISOString(),
+      };
+
+      const response = await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/trades`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(tradeData),
+      });
+
+      if (response.ok) {
+        Alert.alert('Success', 'Trade added successfully', [
+          {
+            text: 'OK',
+            onPress: () => {
+              // Reset form
+              setEntryPrice('');
+              setExitPrice('');
+              setLotSize('');
+              setRiskPercentage('');
+              setProfitLoss('');
+              setStrategy('');
+              setComments('');
+              setImage('');
+              router.push('/trades');
+            },
+          },
+        ]);
+      } else {
+        Alert.alert('Error', 'Failed to add trade');
+      }
+    } catch (error) {
+      console.error('Error adding trade:', error);
+      Alert.alert('Error', 'Failed to add trade');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={styles.title}>Add New Trade</Text>
+
+        {/* Symbol Picker */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Symbol *</Text>
+          <View style={styles.pickerContainer}>
+            <Picker
+              selectedValue={symbol}
+              onValueChange={setSymbol}
+              style={styles.picker}
+              dropdownIconColor="#fff"
+            >
+              {SYMBOLS.map((sym) => (
+                <Picker.Item key={sym} label={sym} value={sym} />
+              ))}
+            </Picker>
+          </View>
+        </View>
+
+        {/* Position Type */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Position Type *</Text>
+          <View style={styles.positionButtons}>
+            <TouchableOpacity
+              style={[
+                styles.positionButton,
+                positionType === 'Long' && styles.positionButtonActive,
+                positionType === 'Long' && styles.longButton,
+              ]}
+              onPress={() => setPositionType('Long')}
+            >
+              <Text
+                style={[
+                  styles.positionButtonText,
+                  positionType === 'Long' && styles.positionButtonTextActive,
+                ]}
+              >
+                Long
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.positionButton,
+                positionType === 'Short' && styles.positionButtonActive,
+                positionType === 'Short' && styles.shortButton,
+              ]}
+              onPress={() => setPositionType('Short')}
+            >
+              <Text
+                style={[
+                  styles.positionButtonText,
+                  positionType === 'Short' && styles.positionButtonTextActive,
+                ]}
+              >
+                Short
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Entry Price */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Entry Price *</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="e.g., 20500.50"
+            placeholderTextColor="#666"
+            keyboardType="decimal-pad"
+            value={entryPrice}
+            onChangeText={setEntryPrice}
+          />
+        </View>
+
+        {/* Exit Price */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Exit Price *</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="e.g., 20650.75"
+            placeholderTextColor="#666"
+            keyboardType="decimal-pad"
+            value={exitPrice}
+            onChangeText={setExitPrice}
+          />
+        </View>
+
+        {/* Lot Size */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Lot Size *</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="e.g., 0.01"
+            placeholderTextColor="#666"
+            keyboardType="decimal-pad"
+            value={lotSize}
+            onChangeText={setLotSize}
+          />
+        </View>
+
+        {/* Risk Percentage */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Risk % *</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="e.g., 2"
+            placeholderTextColor="#666"
+            keyboardType="decimal-pad"
+            value={riskPercentage}
+            onChangeText={setRiskPercentage}
+          />
+        </View>
+
+        {/* Profit/Loss */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Profit/Loss ($) *</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="e.g., 150.25 or -75.50"
+            placeholderTextColor="#666"
+            keyboardType="numeric"
+            value={profitLoss}
+            onChangeText={setProfitLoss}
+          />
+        </View>
+
+        {/* Trade Date */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Trade Date</Text>
+          <TouchableOpacity
+            style={styles.dateButton}
+            onPress={() => setShowDatePicker(true)}
+          >
+            <Text style={styles.dateButtonText}>
+              {tradeDate.toLocaleDateString()}
+            </Text>
+            <Ionicons name="calendar-outline" size={20} color="#4CAF50" />
+          </TouchableOpacity>
+          {showDatePicker && (
+            <DateTimePicker
+              value={tradeDate}
+              mode="date"
+              display="default"
+              onChange={(event, selectedDate) => {
+                setShowDatePicker(false);
+                if (selectedDate) {
+                  setTradeDate(selectedDate);
+                }
+              }}
+            />
+          )}
+        </View>
+
+        {/* Strategy */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Strategy</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="e.g., Breakout, Scalping"
+            placeholderTextColor="#666"
+            value={strategy}
+            onChangeText={setStrategy}
+          />
+        </View>
+
+        {/* Comments */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Comments</Text>
+          <TextInput
+            style={[styles.input, styles.textArea]}
+            placeholder="Add notes about this trade..."
+            placeholderTextColor="#666"
+            multiline
+            numberOfLines={4}
+            value={comments}
+            onChangeText={setComments}
+          />
+        </View>
+
+        {/* Image Upload */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Screenshot/Chart</Text>
+          <View style={styles.imageButtons}>
+            <TouchableOpacity style={styles.imageButton} onPress={takePhoto}>
+              <Ionicons name="camera" size={24} color="#4CAF50" />
+              <Text style={styles.imageButtonText}>Take Photo</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.imageButton} onPress={pickImage}>
+              <Ionicons name="images" size={24} color="#4CAF50" />
+              <Text style={styles.imageButtonText}>Choose Photo</Text>
+            </TouchableOpacity>
+          </View>
+          {image !== '' && (
+            <View style={styles.imagePreviewContainer}>
+              <Image source={{ uri: image }} style={styles.imagePreview} />
+              <TouchableOpacity
+                style={styles.removeImageButton}
+                onPress={() => setImage('')}
+              >
+                <Ionicons name="close-circle" size={32} color="#ff4444" />
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+
+        {/* Submit Button */}
+        <TouchableOpacity
+          style={[styles.submitButton, loading && styles.submitButtonDisabled]}
+          onPress={handleSubmit}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.submitButtonText}>Add Trade</Text>
+          )}
+        </TouchableOpacity>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#0c0c0c',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 16,
+  },
+  title: {
+    color: '#fff',
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 24,
+  },
+  inputGroup: {
+    marginBottom: 20,
+  },
+  label: {
+    color: '#fff',
+    fontSize: 16,
+    marginBottom: 8,
+    fontWeight: '500',
+  },
+  input: {
+    backgroundColor: '#1a1a1a',
+    borderWidth: 1,
+    borderColor: '#333',
+    borderRadius: 8,
+    padding: 12,
+    color: '#fff',
+    fontSize: 16,
+  },
+  textArea: {
+    minHeight: 100,
+    textAlignVertical: 'top',
+  },
+  pickerContainer: {
+    backgroundColor: '#1a1a1a',
+    borderWidth: 1,
+    borderColor: '#333',
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  picker: {
+    color: '#fff',
+  },
+  positionButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  positionButton: {
+    flex: 1,
+    padding: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#333',
+    backgroundColor: '#1a1a1a',
+    alignItems: 'center',
+  },
+  positionButtonActive: {
+    borderWidth: 2,
+  },
+  longButton: {
+    borderColor: '#4CAF50',
+    backgroundColor: 'rgba(76, 175, 80, 0.1)',
+  },
+  shortButton: {
+    borderColor: '#ff4444',
+    backgroundColor: 'rgba(255, 68, 68, 0.1)',
+  },
+  positionButtonText: {
+    color: '#888',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  positionButtonTextActive: {
+    color: '#fff',
+  },
+  dateButton: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#1a1a1a',
+    borderWidth: 1,
+    borderColor: '#333',
+    borderRadius: 8,
+    padding: 12,
+  },
+  dateButtonText: {
+    color: '#fff',
+    fontSize: 16,
+  },
+  imageButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  imageButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#1a1a1a',
+    borderWidth: 1,
+    borderColor: '#333',
+    borderRadius: 8,
+    padding: 12,
+  },
+  imageButtonText: {
+    color: '#fff',
+    fontSize: 14,
+  },
+  imagePreviewContainer: {
+    marginTop: 12,
+    position: 'relative',
+  },
+  imagePreview: {
+    width: '100%',
+    height: 200,
+    borderRadius: 8,
+  },
+  removeImageButton: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+  },
+  submitButton: {
+    backgroundColor: '#4CAF50',
+    padding: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 32,
+  },
+  submitButtonDisabled: {
+    opacity: 0.5,
+  },
+  submitButtonText: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+});
