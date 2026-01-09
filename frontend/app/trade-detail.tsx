@@ -115,9 +115,17 @@ export default function TradeDetailScreen() {
           <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Trade Details</Text>
-        <TouchableOpacity style={styles.deleteButton} onPress={deleteTrade}>
-          <Ionicons name="trash-outline" size={24} color="#ff4444" />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.editButton}
+            onPress={() => router.push(`/edit-trade?id=${id}`)}
+          >
+            <Ionicons name="pencil" size={24} color="#4CAF50" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.deleteButton} onPress={deleteTrade}>
+            <Ionicons name="trash-outline" size={24} color="#ff4444" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Symbol and Position */}
