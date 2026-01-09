@@ -131,7 +131,8 @@ export default function AddTradeScreen() {
               setExitPrice('');
               setLotSize('');
               setRiskPercentage('');
-              setProfitLoss('');
+              setProfitLossType('Profit');
+              setProfitLossAmount('');
               setStrategy('');
               setComments('');
               setImage('');
