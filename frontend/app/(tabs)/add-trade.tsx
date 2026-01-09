@@ -86,7 +86,7 @@ export default function AddTradeScreen() {
 
   const handleSubmit = async () => {
     // Validation
-    if (!symbol || !entryPrice || !exitPrice || !lotSize || !riskPercentage || !profitLoss) {
+    if (!symbol || !entryPrice || !exitPrice || !lotSize || !riskPercentage || !profitLossAmount) {
       Alert.alert('Error', 'Please fill in all required fields');
       return;
     }
@@ -94,6 +94,11 @@ export default function AddTradeScreen() {
     setLoading(true);
 
     try {
+      // Calculate profit/loss with correct sign
+      const profitLossValue = profitLossType === 'Loss' 
+        ? -Math.abs(parseFloat(profitLossAmount))
+        : Math.abs(parseFloat(profitLossAmount));
+
       const tradeData = {
         symbol,
         position_type: positionType,
@@ -101,7 +106,7 @@ export default function AddTradeScreen() {
         exit_price: parseFloat(exitPrice),
         lot_size: parseFloat(lotSize),
         risk_percentage: parseFloat(riskPercentage),
-        profit_loss: parseFloat(profitLoss),
+        profit_loss: profitLossValue,
         strategy,
         comments,
         image,
