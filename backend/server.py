@@ -335,6 +335,157 @@ async def root():
     return {"message": "Trading Journal API"}
 
 
+# Playbook endpoints
+@api_router.post("/playbooks", response_model=Playbook)
+async def create_playbook(playbook: PlaybookCreate):
+    playbook_dict = playbook.dict()
+    playbook_dict["created_at"] = datetime.utcnow()
+    
+    result = await db.playbooks.insert_one(playbook_dict)
+    created_playbook = await db.playbooks.find_one({"_id": result.inserted_id})
+    
+    return playbook_helper(created_playbook)
+
+
+@api_router.get("/playbooks", response_model=List[Playbook])
+async def get_playbooks():
+    playbooks = await db.playbooks.find().sort("created_at", -1).to_list(1000)
+    return [playbook_helper(playbook) for playbook in playbooks]
+
+
+@api_router.get("/playbooks/{playbook_id}", response_model=Playbook)
+async def get_playbook(playbook_id: str):
+    try:
+        playbook = await db.playbooks.find_one({"_id": ObjectId(playbook_id)})
+        if not playbook:
+            raise HTTPException(status_code=404, detail="Playbook not found")
+        return playbook_helper(playbook)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@api_router.put("/playbooks/{playbook_id}", response_model=Playbook)
+async def update_playbook(playbook_id: str, playbook_update: PlaybookUpdate):
+    try:
+        update_data = {k: v for k, v in playbook_update.dict().items() if v is not None}
+        
+        if not update_data:
+            raise HTTPException(status_code=400, detail="No fields to update")
+        
+        result = await db.playbooks.update_one(
+            {"_id": ObjectId(playbook_id)},
+            {"$set": update_data}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Playbook not found")
+        
+        updated_playbook = await db.playbooks.find_one({"_id": ObjectId(playbook_id)})
+        return playbook_helper(updated_playbook)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@api_router.delete("/playbooks/{playbook_id}")
+async def delete_playbook(playbook_id: str):
+    try:
+        result = await db.playbooks.delete_one({"_id": ObjectId(playbook_id)})
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Playbook not found")
+        return {"message": "Playbook deleted successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@api_router.get("/playbooks/{playbook_id}/stats")
+async def get_playbook_stats(playbook_id: str):
+    try:
+        trades = await db.trades.find({"playbook_id": playbook_id}).to_list(1000)
+        
+        if not trades:
+            return {
+                "total_trades": 0,
+                "winning_trades": 0,
+                "losing_trades": 0,
+                "win_rate": 0.0,
+                "total_profit_loss": 0.0,
+                "average_profit": 0.0,
+                "average_loss": 0.0,
+            }
+        
+        total_trades = len(trades)
+        winning_trades = [t for t in trades if t["profit_loss"] > 0]
+        losing_trades = [t for t in trades if t["profit_loss"] < 0]
+        
+        winning_count = len(winning_trades)
+        losing_count = len(losing_trades)
+        win_rate = (winning_count / total_trades * 100) if total_trades > 0 else 0.0
+        
+        total_profit_loss = sum(t["profit_loss"] for t in trades)
+        average_profit = sum(t["profit_loss"] for t in winning_trades) / winning_count if winning_count > 0 else 0.0
+        average_loss = sum(t["profit_loss"] for t in losing_trades) / losing_count if losing_count > 0 else 0.0
+        
+        return {
+            "total_trades": total_trades,
+            "winning_trades": winning_count,
+            "losing_trades": losing_count,
+            "win_rate": win_rate,
+            "total_profit_loss": total_profit_loss,
+            "average_profit": average_profit,
+            "average_loss": average_loss,
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# Get available tags
+@api_router.get("/tags")
+async def get_tags():
+    # Return predefined tags organized by category
+    return {
+        "mistakes": [
+            "FOMO",
+            "Overtrading",
+            "Revenge Trading",
+            "Early Exit",
+            "Late Entry",
+            "Poor Risk Management",
+            "Ignored Stop Loss",
+            "Emotional Decision",
+        ],
+        "setups": [
+            "Breakout",
+            "Support Bounce",
+            "Resistance Rejection",
+            "Trend Following",
+            "Range Trading",
+            "Pullback Entry",
+            "Chart Pattern",
+            "Supply/Demand",
+        ],
+        "conditions": [
+            "Trending Market",
+            "Ranging Market",
+            "High Volatility",
+            "Low Volatility",
+            "News Event",
+            "Market Open",
+            "Market Close",
+            "After Hours",
+        ],
+        "emotional": [
+            "Confident",
+            "Anxious",
+            "Disciplined",
+            "Impulsive",
+            "Patient",
+            "Frustrated",
+            "Calm",
+            "Stressed",
+        ],
+    }
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
