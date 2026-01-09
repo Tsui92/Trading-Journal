@@ -138,6 +138,8 @@ export default function AddTradeScreen() {
         strategy,
         comments,
         image,
+        tags: selectedTags,
+        playbook_id: selectedPlaybook,
         trade_date: tradeDate.toISOString(),
       };
 
