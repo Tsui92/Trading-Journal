@@ -37,7 +37,8 @@ export default function EditTradeScreen() {
   const [exitPrice, setExitPrice] = useState('');
   const [lotSize, setLotSize] = useState('');
   const [riskPercentage, setRiskPercentage] = useState('');
-  const [profitLoss, setProfitLoss] = useState('');
+  const [profitLossType, setProfitLossType] = useState('Profit');
+  const [profitLossAmount, setProfitLossAmount] = useState('');
   const [strategy, setStrategy] = useState('');
   const [comments, setComments] = useState('');
   const [tradeDate, setTradeDate] = useState(new Date());
