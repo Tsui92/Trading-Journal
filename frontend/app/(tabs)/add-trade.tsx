@@ -50,6 +50,7 @@ export default function AddTradeScreen() {
   const [image, setImage] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedPlaybook, setSelectedPlaybook] = useState('');
+  const [rating, setRating] = useState(0);
 
   // Fetch tags and playbooks on mount
   React.useEffect(() => {
