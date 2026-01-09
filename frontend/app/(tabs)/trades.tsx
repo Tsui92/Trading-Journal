@@ -176,11 +176,17 @@ export default function TradesScreen() {
     }
   };
 
-  const filteredTrades = trades.filter(
-    (trade) =>
+  const filteredTrades = trades.filter((trade) => {
+    const matchesSearch =
       trade.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      trade.position_type.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+      trade.position_type.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesTags =
+      selectedFilterTags.length === 0 ||
+      selectedFilterTags.some(filterTag => trade.tags?.includes(filterTag));
+    
+    return matchesSearch && matchesTags;
+  });
 
   const renderTrade = ({ item }: { item: Trade }) => {
     const isProfitable = item.profit_loss > 0;
