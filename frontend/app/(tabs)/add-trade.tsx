@@ -548,6 +548,34 @@ export default function AddTradeScreen() {
           />
         </View>
 
+        {/* Trade Rating */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Trade Execution Rating</Text>
+          <View style={styles.starsContainer}>
+            {[1, 2, 3, 4, 5].map((star) => (
+              <TouchableOpacity
+                key={star}
+                onPress={() => setRating(star)}
+                style={styles.starButton}
+              >
+                <Ionicons
+                  name={star <= rating ? 'star' : 'star-outline'}
+                  size={36}
+                  color={star <= rating ? '#FFD700' : '#666'}
+                />
+              </TouchableOpacity>
+            ))}
+          </View>
+          <Text style={styles.ratingHint}>
+            {rating === 0 && 'Rate how well you executed this trade'}
+            {rating === 1 && 'Poor execution'}
+            {rating === 2 && 'Below average'}
+            {rating === 3 && 'Average execution'}
+            {rating === 4 && 'Good execution'}
+            {rating === 5 && 'Excellent execution!'}
+          </Text>
+        </View>
+
         {/* Tags */}
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Tags (Optional)</Text>
