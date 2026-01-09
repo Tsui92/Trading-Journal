@@ -322,7 +322,34 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 24,
     fontWeight: 'bold',
+    marginBottom: 16,
+  },
+  periodFilter: {
+    flexDirection: 'row',
+    gap: 8,
     marginBottom: 20,
+    flexWrap: 'wrap',
+  },
+  periodButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    backgroundColor: '#1a1a1a',
+    borderWidth: 1,
+    borderColor: '#333',
+  },
+  periodButtonActive: {
+    backgroundColor: 'rgba(76, 175, 80, 0.2)',
+    borderColor: '#4CAF50',
+  },
+  periodButtonText: {
+    color: '#888',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  periodButtonTextActive: {
+    color: '#4CAF50',
+    fontWeight: 'bold',
   },
   emptyText: {
     color: '#fff',
