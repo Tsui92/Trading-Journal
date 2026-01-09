@@ -43,6 +43,12 @@
           "resizeMode": "contain",
           "backgroundColor": "#000"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Save trade screenshots"
+        }
       ]
     ],
     "experiments": {
