@@ -30,6 +30,8 @@ interface Trade {
   strategy: string;
   comments: string;
   image: string;
+  tags: string[];
+  playbook_id: string;
   trade_date: string;
   created_at: string;
 }
