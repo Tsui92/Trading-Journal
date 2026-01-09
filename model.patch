@@ -1,293 +1,332 @@
-diff --git a/backend/server.py b/backend/server.py
-index 59f3666..95779df 100644
---- a/backend/server.py
-+++ b/backend/server.py
-@@ -227,7 +227,6 @@ async def delete_trade(trade_id: str):
- @api_router.get("/analytics", response_model=AnalyticsResponse)
- async def get_analytics(period: Optional[str] = None):
-     # Calculate date filter based on period
--    from datetime import timedelta
-     
-     query = {}
-     if period:
-@@ -335,6 +334,157 @@ async def root():
-     return {"message": "Trading Journal API"}
+diff --git a/frontend/app/(tabs)/trades.tsx b/frontend/app/(tabs)/trades.tsx
+index e5a13b1..ffb58fc 100644
+--- a/frontend/app/(tabs)/trades.tsx
++++ b/frontend/app/(tabs)/trades.tsx
+@@ -41,6 +41,9 @@ export default function TradesScreen() {
+   const [loading, setLoading] = useState(true);
+   const [refreshing, setRefreshing] = useState(false);
+   const [searchQuery, setSearchQuery] = useState('');
++  const [showFilterModal, setShowFilterModal] = useState(false);
++  const [selectedFilterTags, setSelectedFilterTags] = useState<string[]>([]);
++  const [availableTags, setAvailableTags] = useState<any>({});
+   const router = useRouter();
  
+   const fetchTrades = async () => {
+@@ -57,8 +60,19 @@ export default function TradesScreen() {
+     }
+   };
  
-+# Playbook endpoints
-+@api_router.post("/playbooks", response_model=Playbook)
-+async def create_playbook(playbook: PlaybookCreate):
-+    playbook_dict = playbook.dict()
-+    playbook_dict["created_at"] = datetime.utcnow()
-+    
-+    result = await db.playbooks.insert_one(playbook_dict)
-+    created_playbook = await db.playbooks.find_one({"_id": result.inserted_id})
-+    
-+    return playbook_helper(created_playbook)
-+
-+
-+@api_router.get("/playbooks", response_model=List[Playbook])
-+async def get_playbooks():
-+    playbooks = await db.playbooks.find().sort("created_at", -1).to_list(1000)
-+    return [playbook_helper(playbook) for playbook in playbooks]
-+
-+
-+@api_router.get("/playbooks/{playbook_id}", response_model=Playbook)
-+async def get_playbook(playbook_id: str):
-+    try:
-+        playbook = await db.playbooks.find_one({"_id": ObjectId(playbook_id)})
-+        if not playbook:
-+            raise HTTPException(status_code=404, detail="Playbook not found")
-+        return playbook_helper(playbook)
-+    except Exception as e:
-+        raise HTTPException(status_code=400, detail=str(e))
-+
-+
-+@api_router.put("/playbooks/{playbook_id}", response_model=Playbook)
-+async def update_playbook(playbook_id: str, playbook_update: PlaybookUpdate):
-+    try:
-+        update_data = {k: v for k, v in playbook_update.dict().items() if v is not None}
-+        
-+        if not update_data:
-+            raise HTTPException(status_code=400, detail="No fields to update")
-+        
-+        result = await db.playbooks.update_one(
-+            {"_id": ObjectId(playbook_id)},
-+            {"$set": update_data}
-+        )
-+        
-+        if result.matched_count == 0:
-+            raise HTTPException(status_code=404, detail="Playbook not found")
-+        
-+        updated_playbook = await db.playbooks.find_one({"_id": ObjectId(playbook_id)})
-+        return playbook_helper(updated_playbook)
-+    except Exception as e:
-+        raise HTTPException(status_code=400, detail=str(e))
-+
-+
-+@api_router.delete("/playbooks/{playbook_id}")
-+async def delete_playbook(playbook_id: str):
-+    try:
-+        result = await db.playbooks.delete_one({"_id": ObjectId(playbook_id)})
-+        if result.deleted_count == 0:
-+            raise HTTPException(status_code=404, detail="Playbook not found")
-+        return {"message": "Playbook deleted successfully"}
-+    except Exception as e:
-+        raise HTTPException(status_code=400, detail=str(e))
-+
-+
-+@api_router.get("/playbooks/{playbook_id}/stats")
-+async def get_playbook_stats(playbook_id: str):
-+    try:
-+        trades = await db.trades.find({"playbook_id": playbook_id}).to_list(1000)
-+        
-+        if not trades:
-+            return {
-+                "total_trades": 0,
-+                "winning_trades": 0,
-+                "losing_trades": 0,
-+                "win_rate": 0.0,
-+                "total_profit_loss": 0.0,
-+                "average_profit": 0.0,
-+                "average_loss": 0.0,
-+            }
-+        
-+        total_trades = len(trades)
-+        winning_trades = [t for t in trades if t["profit_loss"] > 0]
-+        losing_trades = [t for t in trades if t["profit_loss"] < 0]
-+        
-+        winning_count = len(winning_trades)
-+        losing_count = len(losing_trades)
-+        win_rate = (winning_count / total_trades * 100) if total_trades > 0 else 0.0
-+        
-+        total_profit_loss = sum(t["profit_loss"] for t in trades)
-+        average_profit = sum(t["profit_loss"] for t in winning_trades) / winning_count if winning_count > 0 else 0.0
-+        average_loss = sum(t["profit_loss"] for t in losing_trades) / losing_count if losing_count > 0 else 0.0
-+        
-+        return {
-+            "total_trades": total_trades,
-+            "winning_trades": winning_count,
-+            "losing_trades": losing_count,
-+            "win_rate": win_rate,
-+            "total_profit_loss": total_profit_loss,
-+            "average_profit": average_profit,
-+            "average_loss": average_loss,
-+        }
-+    except Exception as e:
-+        raise HTTPException(status_code=400, detail=str(e))
-+
-+
-+# Get available tags
-+@api_router.get("/tags")
-+async def get_tags():
-+    # Return predefined tags organized by category
-+    return {
-+        "mistakes": [
-+            "FOMO",
-+            "Overtrading",
-+            "Revenge Trading",
-+            "Early Exit",
-+            "Late Entry",
-+            "Poor Risk Management",
-+            "Ignored Stop Loss",
-+            "Emotional Decision",
-+        ],
-+        "setups": [
-+            "Breakout",
-+            "Support Bounce",
-+            "Resistance Rejection",
-+            "Trend Following",
-+            "Range Trading",
-+            "Pullback Entry",
-+            "Chart Pattern",
-+            "Supply/Demand",
-+        ],
-+        "conditions": [
-+            "Trending Market",
-+            "Ranging Market",
-+            "High Volatility",
-+            "Low Volatility",
-+            "News Event",
-+            "Market Open",
-+            "Market Close",
-+            "After Hours",
-+        ],
-+        "emotional": [
-+            "Confident",
-+            "Anxious",
-+            "Disciplined",
-+            "Impulsive",
-+            "Patient",
-+            "Frustrated",
-+            "Calm",
-+            "Stressed",
-+        ],
++  const fetchTags = async () => {
++    try {
++      const response = await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/tags`);
++      const data = await response.json();
++      setAvailableTags(data);
++    } catch (error) {
++      console.error('Error fetching tags:', error);
 +    }
++  };
 +
-+
- # Include the router in the main app
- app.include_router(api_router)
+   useEffect(() => {
+     fetchTrades();
++    fetchTags();
+   }, []);
  
+   const onRefresh = useCallback(() => {
 diff --git a/model.patch b/model.patch
-index 4473606..a343428 100644
+index 87c3b25..e69de29 100644
 --- a/model.patch
 +++ b/model.patch
-@@ -1,118 +0,0 @@
--diff --git a/test_result.md b/test_result.md
--index 187cba4..859d0b9 100644
----- a/test_result.md
--+++ b/test_result.md
--@@ -100,4 +100,110 @@
+@@ -1,293 +0,0 @@
+-diff --git a/backend/server.py b/backend/server.py
+-index 59f3666..95779df 100644
+---- a/backend/server.py
+-+++ b/backend/server.py
+-@@ -227,7 +227,6 @@ async def delete_trade(trade_id: str):
+- @api_router.get("/analytics", response_model=AnalyticsResponse)
+- async def get_analytics(period: Optional[str] = None):
+-     # Calculate date filter based on period
+--    from datetime import timedelta
+-     
+-     query = {}
+-     if period:
+-@@ -335,6 +334,157 @@ async def root():
+-     return {"message": "Trading Journal API"}
 - 
-- #====================================================================================================
-- # Testing Data - Main Agent and testing sub agent both should log testing data below this section
---#====================================================================================================
--\ No newline at end of file
--+#====================================================================================================
+- 
+-+# Playbook endpoints
+-+@api_router.post("/playbooks", response_model=Playbook)
+-+async def create_playbook(playbook: PlaybookCreate):
+-+    playbook_dict = playbook.dict()
+-+    playbook_dict["created_at"] = datetime.utcnow()
+-+    
+-+    result = await db.playbooks.insert_one(playbook_dict)
+-+    created_playbook = await db.playbooks.find_one({"_id": result.inserted_id})
+-+    
+-+    return playbook_helper(created_playbook)
 -+
--+user_problem_statement: "Test the Trading Journal API backend endpoints including CRUD operations for trades and analytics functionality"
 -+
--+backend:
--+  - task: "POST /api/trades - Create new trade"
--+    implemented: true
--+    working: true
--+    file: "/app/backend/server.py"
--+    stuck_count: 0
--+    priority: "high"
--+    needs_retesting: false
--+    status_history:
--+        - working: true
--+          agent: "testing"
--+          comment: "Successfully tested creating US100 Long and XAUUSD Short trades. All fields saved correctly including symbol, position_type, entry_price, exit_price, lot_size, risk_percentage, profit_loss, strategy, comments, and trade_date. Proper validation for required fields confirmed."
+-+@api_router.get("/playbooks", response_model=List[Playbook])
+-+async def get_playbooks():
+-+    playbooks = await db.playbooks.find().sort("created_at", -1).to_list(1000)
+-+    return [playbook_helper(playbook) for playbook in playbooks]
 -+
--+  - task: "GET /api/trades - Retrieve all trades"
--+    implemented: true
--+    working: true
--+    file: "/app/backend/server.py"
--+    stuck_count: 0
--+    priority: "high"
--+    needs_retesting: false
--+    status_history:
--+        - working: true
--+          agent: "testing"
--+          comment: "Successfully retrieves all trades with proper sorting by trade_date in descending order. Supports optional filtering by symbol and position_type parameters."
 -+
--+  - task: "GET /api/trades/{id} - Get specific trade"
--+    implemented: true
--+    working: true
--+    file: "/app/backend/server.py"
--+    stuck_count: 0
--+    priority: "high"
--+    needs_retesting: false
--+    status_history:
--+        - working: true
--+          agent: "testing"
--+          comment: "Successfully retrieves individual trades by ID. All required fields present in response. Proper error handling for invalid ObjectIds with 400 status code."
+-+@api_router.get("/playbooks/{playbook_id}", response_model=Playbook)
+-+async def get_playbook(playbook_id: str):
+-+    try:
+-+        playbook = await db.playbooks.find_one({"_id": ObjectId(playbook_id)})
+-+        if not playbook:
+-+            raise HTTPException(status_code=404, detail="Playbook not found")
+-+        return playbook_helper(playbook)
+-+    except Exception as e:
+-+        raise HTTPException(status_code=400, detail=str(e))
 -+
--+  - task: "GET /api/analytics - Trading analytics"
--+    implemented: true
--+    working: true
--+    file: "/app/backend/server.py"
--+    stuck_count: 0
--+    priority: "high"
--+    needs_retesting: false
--+    status_history:
--+        - working: true
--+          agent: "testing"
--+          comment: "Analytics calculations working correctly: total_trades, winning_trades, losing_trades, win_rate, total_profit_loss, average_profit, average_loss, best_trade, worst_trade, performance_by_symbol, performance_by_position, average_risk_percentage, total_lots_traded. All calculations verified mathematically correct."
 -+
--+  - task: "PUT /api/trades/{id} - Update trade"
--+    implemented: true
--+    working: true
--+    file: "/app/backend/server.py"
--+    stuck_count: 0
--+    priority: "high"
--+    needs_retesting: false
--+    status_history:
--+        - working: true
--+          agent: "testing"
--+          comment: "Successfully updates trade fields. Partial updates supported - only provided fields are updated. Changes properly reflected in database and response."
+-+@api_router.put("/playbooks/{playbook_id}", response_model=Playbook)
+-+async def update_playbook(playbook_id: str, playbook_update: PlaybookUpdate):
+-+    try:
+-+        update_data = {k: v for k, v in playbook_update.dict().items() if v is not None}
+-+        
+-+        if not update_data:
+-+            raise HTTPException(status_code=400, detail="No fields to update")
+-+        
+-+        result = await db.playbooks.update_one(
+-+            {"_id": ObjectId(playbook_id)},
+-+            {"$set": update_data}
+-+        )
+-+        
+-+        if result.matched_count == 0:
+-+            raise HTTPException(status_code=404, detail="Playbook not found")
+-+        
+-+        updated_playbook = await db.playbooks.find_one({"_id": ObjectId(playbook_id)})
+-+        return playbook_helper(updated_playbook)
+-+    except Exception as e:
+-+        raise HTTPException(status_code=400, detail=str(e))
 -+
--+  - task: "DELETE /api/trades/{id} - Delete trade"
--+    implemented: true
--+    working: true
--+    file: "/app/backend/server.py"
--+    stuck_count: 0
--+    priority: "high"
--+    needs_retesting: false
--+    status_history:
--+        - working: true
--+          agent: "testing"
--+          comment: "Successfully deletes trades from database. Proper verification that deleted trades return 400 status with 'Trade not found' error when accessed afterward."
 -+
--+  - task: "API Error Handling and Validation"
--+    implemented: true
--+    working: true
--+    file: "/app/backend/server.py"
--+    stuck_count: 0
--+    priority: "medium"
--+    needs_retesting: false
--+    status_history:
--+        - working: true
--+          agent: "testing"
--+          comment: "Proper input validation using Pydantic models. Invalid ObjectIds handled correctly. Missing required fields return detailed validation errors. API follows FastAPI best practices."
+-+@api_router.delete("/playbooks/{playbook_id}")
+-+async def delete_playbook(playbook_id: str):
+-+    try:
+-+        result = await db.playbooks.delete_one({"_id": ObjectId(playbook_id)})
+-+        if result.deleted_count == 0:
+-+            raise HTTPException(status_code=404, detail="Playbook not found")
+-+        return {"message": "Playbook deleted successfully"}
+-+    except Exception as e:
+-+        raise HTTPException(status_code=400, detail=str(e))
 -+
--+frontend:
--+  # No frontend testing performed as per instructions
 -+
--+metadata:
--+  created_by: "testing_agent"
--+  version: "1.0"
--+  test_sequence: 1
--+  run_ui: false
+-+@api_router.get("/playbooks/{playbook_id}/stats")
+-+async def get_playbook_stats(playbook_id: str):
+-+    try:
+-+        trades = await db.trades.find({"playbook_id": playbook_id}).to_list(1000)
+-+        
+-+        if not trades:
+-+            return {
+-+                "total_trades": 0,
+-+                "winning_trades": 0,
+-+                "losing_trades": 0,
+-+                "win_rate": 0.0,
+-+                "total_profit_loss": 0.0,
+-+                "average_profit": 0.0,
+-+                "average_loss": 0.0,
+-+            }
+-+        
+-+        total_trades = len(trades)
+-+        winning_trades = [t for t in trades if t["profit_loss"] > 0]
+-+        losing_trades = [t for t in trades if t["profit_loss"] < 0]
+-+        
+-+        winning_count = len(winning_trades)
+-+        losing_count = len(losing_trades)
+-+        win_rate = (winning_count / total_trades * 100) if total_trades > 0 else 0.0
+-+        
+-+        total_profit_loss = sum(t["profit_loss"] for t in trades)
+-+        average_profit = sum(t["profit_loss"] for t in winning_trades) / winning_count if winning_count > 0 else 0.0
+-+        average_loss = sum(t["profit_loss"] for t in losing_trades) / losing_count if losing_count > 0 else 0.0
+-+        
+-+        return {
+-+            "total_trades": total_trades,
+-+            "winning_trades": winning_count,
+-+            "losing_trades": losing_count,
+-+            "win_rate": win_rate,
+-+            "total_profit_loss": total_profit_loss,
+-+            "average_profit": average_profit,
+-+            "average_loss": average_loss,
+-+        }
+-+    except Exception as e:
+-+        raise HTTPException(status_code=400, detail=str(e))
 -+
--+test_plan:
--+  current_focus: []
--+  stuck_tasks: []
--+  test_all: false
--+  test_priority: "high_first"
 -+
--+agent_communication:
--+    - agent: "testing"
--+      message: "Completed comprehensive backend API testing for Trading Journal. All 8 test scenarios passed successfully. Created backend_test.py for automated testing. All CRUD operations working correctly with proper error handling and data validation. Backend is production-ready."
--\ No newline at end of file
+-+# Get available tags
+-+@api_router.get("/tags")
+-+async def get_tags():
+-+    # Return predefined tags organized by category
+-+    return {
+-+        "mistakes": [
+-+            "FOMO",
+-+            "Overtrading",
+-+            "Revenge Trading",
+-+            "Early Exit",
+-+            "Late Entry",
+-+            "Poor Risk Management",
+-+            "Ignored Stop Loss",
+-+            "Emotional Decision",
+-+        ],
+-+        "setups": [
+-+            "Breakout",
+-+            "Support Bounce",
+-+            "Resistance Rejection",
+-+            "Trend Following",
+-+            "Range Trading",
+-+            "Pullback Entry",
+-+            "Chart Pattern",
+-+            "Supply/Demand",
+-+        ],
+-+        "conditions": [
+-+            "Trending Market",
+-+            "Ranging Market",
+-+            "High Volatility",
+-+            "Low Volatility",
+-+            "News Event",
+-+            "Market Open",
+-+            "Market Close",
+-+            "After Hours",
+-+        ],
+-+        "emotional": [
+-+            "Confident",
+-+            "Anxious",
+-+            "Disciplined",
+-+            "Impulsive",
+-+            "Patient",
+-+            "Frustrated",
+-+            "Calm",
+-+            "Stressed",
+-+        ],
+-+    }
+-+
+-+
+- # Include the router in the main app
+- app.include_router(api_router)
+- 
+-diff --git a/model.patch b/model.patch
+-index 4473606..a343428 100644
+---- a/model.patch
+-+++ b/model.patch
+-@@ -1,118 +0,0 @@
+--diff --git a/test_result.md b/test_result.md
+--index 187cba4..859d0b9 100644
+----- a/test_result.md
+--+++ b/test_result.md
+--@@ -100,4 +100,110 @@
+-- 
+-- #====================================================================================================
+-- # Testing Data - Main Agent and testing sub agent both should log testing data below this section
+---#====================================================================================================
+--\ No newline at end of file
+--+#====================================================================================================
+--+
+--+user_problem_statement: "Test the Trading Journal API backend endpoints including CRUD operations for trades and analytics functionality"
+--+
+--+backend:
+--+  - task: "POST /api/trades - Create new trade"
+--+    implemented: true
+--+    working: true
+--+    file: "/app/backend/server.py"
+--+    stuck_count: 0
+--+    priority: "high"
+--+    needs_retesting: false
+--+    status_history:
+--+        - working: true
+--+          agent: "testing"
+--+          comment: "Successfully tested creating US100 Long and XAUUSD Short trades. All fields saved correctly including symbol, position_type, entry_price, exit_price, lot_size, risk_percentage, profit_loss, strategy, comments, and trade_date. Proper validation for required fields confirmed."
+--+
+--+  - task: "GET /api/trades - Retrieve all trades"
+--+    implemented: true
+--+    working: true
+--+    file: "/app/backend/server.py"
+--+    stuck_count: 0
+--+    priority: "high"
+--+    needs_retesting: false
+--+    status_history:
+--+        - working: true
+--+          agent: "testing"
+--+          comment: "Successfully retrieves all trades with proper sorting by trade_date in descending order. Supports optional filtering by symbol and position_type parameters."
+--+
+--+  - task: "GET /api/trades/{id} - Get specific trade"
+--+    implemented: true
+--+    working: true
+--+    file: "/app/backend/server.py"
+--+    stuck_count: 0
+--+    priority: "high"
+--+    needs_retesting: false
+--+    status_history:
+--+        - working: true
+--+          agent: "testing"
+--+          comment: "Successfully retrieves individual trades by ID. All required fields present in response. Proper error handling for invalid ObjectIds with 400 status code."
+--+
+--+  - task: "GET /api/analytics - Trading analytics"
+--+    implemented: true
+--+    working: true
+--+    file: "/app/backend/server.py"
+--+    stuck_count: 0
+--+    priority: "high"
+--+    needs_retesting: false
+--+    status_history:
+--+        - working: true
+--+          agent: "testing"
+--+          comment: "Analytics calculations working correctly: total_trades, winning_trades, losing_trades, win_rate, total_profit_loss, average_profit, average_loss, best_trade, worst_trade, performance_by_symbol, performance_by_position, average_risk_percentage, total_lots_traded. All calculations verified mathematically correct."
+--+
+--+  - task: "PUT /api/trades/{id} - Update trade"
+--+    implemented: true
+--+    working: true
+--+    file: "/app/backend/server.py"
+--+    stuck_count: 0
+--+    priority: "high"
+--+    needs_retesting: false
+--+    status_history:
+--+        - working: true
+--+          agent: "testing"
+--+          comment: "Successfully updates trade fields. Partial updates supported - only provided fields are updated. Changes properly reflected in database and response."
+--+
+--+  - task: "DELETE /api/trades/{id} - Delete trade"
+--+    implemented: true
+--+    working: true
+--+    file: "/app/backend/server.py"
+--+    stuck_count: 0
+--+    priority: "high"
+--+    needs_retesting: false
+--+    status_history:
+--+        - working: true
+--+          agent: "testing"
+--+          comment: "Successfully deletes trades from database. Proper verification that deleted trades return 400 status with 'Trade not found' error when accessed afterward."
+--+
+--+  - task: "API Error Handling and Validation"
+--+    implemented: true
+--+    working: true
+--+    file: "/app/backend/server.py"
+--+    stuck_count: 0
+--+    priority: "medium"
+--+    needs_retesting: false
+--+    status_history:
+--+        - working: true
+--+          agent: "testing"
+--+          comment: "Proper input validation using Pydantic models. Invalid ObjectIds handled correctly. Missing required fields return detailed validation errors. API follows FastAPI best practices."
+--+
+--+frontend:
+--+  # No frontend testing performed as per instructions
+--+
+--+metadata:
+--+  created_by: "testing_agent"
+--+  version: "1.0"
+--+  test_sequence: 1
+--+  run_ui: false
+--+
+--+test_plan:
+--+  current_focus: []
+--+  stuck_tasks: []
+--+  test_all: false
+--+  test_priority: "high_first"
+--+
+--+agent_communication:
+--+    - agent: "testing"
+--+      message: "Completed comprehensive backend API testing for Trading Journal. All 8 test scenarios passed successfully. Created backend_test.py for automated testing. All CRUD operations working correctly with proper error handling and data validation. Backend is production-ready."
+--\ No newline at end of file
