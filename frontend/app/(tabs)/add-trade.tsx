@@ -26,6 +26,7 @@ const POSITION_TYPES = ['Long', 'Short'];
 export default function AddTradeScreen() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [showSymbolModal, setShowSymbolModal] = useState(false);
 
   // Form state
   const [symbol, setSymbol] = useState('US100');
