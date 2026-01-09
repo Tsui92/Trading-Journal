@@ -269,14 +269,78 @@ export default function TradesScreen() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>My Trades</Text>
-        <TouchableOpacity
-          style={styles.exportButton}
-          onPress={exportToCSV}
-        >
-          <Ionicons name="download-outline" size={24} color="#4CAF50" />
-          <Text style={styles.exportButtonText}>Export</Text>
-        </TouchableOpacity>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity
+            style={styles.filterButton}
+            onPress={() => setShowFilterModal(true)}
+          >
+            <Ionicons name="filter" size={20} color={selectedFilterTags.length > 0 ? "#4CAF50" : "#888"} />
+            {selectedFilterTags.length > 0 && (
+              <View style={styles.filterBadge}>
+                <Text style={styles.filterBadgeText}>{selectedFilterTags.length}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.exportButton}
+            onPress={exportToCSV}
+          >
+            <Ionicons name="download-outline" size={24} color="#4CAF50" />
+            <Text style={styles.exportButtonText}>Export</Text>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      {/* Filter Modal */}
+      <Modal
+        visible={showFilterModal}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setShowFilterModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Filter by Tags</Text>
+              <View style={styles.modalActions}>
+                {selectedFilterTags.length > 0 && (
+                  <TouchableOpacity onPress={() => setSelectedFilterTags([])}>
+                    <Text style={styles.clearText}>Clear</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity onPress={() => setShowFilterModal(false)}>
+                  <Ionicons name="close" size={28} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            </View>
+            <ScrollView style={styles.modalScrollView}>
+              {Object.entries(availableTags).map(([category, tags]) => (
+                <View key={category}>
+                  <Text style={styles.categoryTitle}>{category.toUpperCase()}</Text>
+                  {(tags as string[]).map((tag) => (
+                    <TouchableOpacity
+                      key={tag}
+                      style={styles.tagOption}
+                      onPress={() => {
+                        if (selectedFilterTags.includes(tag)) {
+                          setSelectedFilterTags(selectedFilterTags.filter(t => t !== tag));
+                        } else {
+                          setSelectedFilterTags([...selectedFilterTags, tag]);
+                        }
+                      }}
+                    >
+                      <Text style={styles.tagOptionText}>{tag}</Text>
+                      {selectedFilterTags.includes(tag) && (
+                        <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       <View style={styles.searchContainer}>
         <Ionicons name="search" size={20} color="#888" style={styles.searchIcon} />
