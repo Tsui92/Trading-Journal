@@ -297,13 +297,16 @@ class TradingJournalTester:
                     self.log_result(test_name, True, f"Trade {trade_id} deleted successfully")
                     self.created_trade_ids.remove(trade_id)
                 elif get_response.status_code == 400:
-                    # Check if it's an ObjectId error (which means trade doesn't exist)
-                    error_detail = get_response.json().get("detail", "")
-                    if "invalid ObjectId" in error_detail.lower() or "objectid" in error_detail.lower():
-                        self.log_result(test_name, True, f"Trade {trade_id} deleted successfully (ObjectId error confirms deletion)")
-                        self.created_trade_ids.remove(trade_id)
-                    else:
-                        self.log_result(test_name, False, f"Unexpected error after deletion: {error_detail}")
+                    # Check if it's a "Trade not found" error (which means trade was deleted)
+                    try:
+                        error_detail = get_response.json().get("detail", "")
+                        if "trade not found" in error_detail.lower() or "404" in error_detail:
+                            self.log_result(test_name, True, f"Trade {trade_id} deleted successfully (confirmed by 404 error)")
+                            self.created_trade_ids.remove(trade_id)
+                        else:
+                            self.log_result(test_name, False, f"Unexpected error after deletion: {error_detail}")
+                    except:
+                        self.log_result(test_name, False, f"Could not parse error response after deletion")
                 else:
                     self.log_result(test_name, False, f"Trade still exists after deletion (status: {get_response.status_code})")
             else:
