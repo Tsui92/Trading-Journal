@@ -245,6 +245,17 @@ export default function TradesScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>My Trades</Text>
+        <TouchableOpacity
+          style={styles.exportButton}
+          onPress={exportToCSV}
+        >
+          <Ionicons name="download-outline" size={24} color="#4CAF50" />
+          <Text style={styles.exportButtonText}>Export</Text>
+        </TouchableOpacity>
+      </View>
+
       <View style={styles.searchContainer}>
         <Ionicons name="search" size={20} color="#888" style={styles.searchIcon} />
         <TextInput
