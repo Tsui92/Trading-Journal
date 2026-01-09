@@ -227,7 +227,6 @@ async def delete_trade(trade_id: str):
 @api_router.get("/analytics", response_model=AnalyticsResponse)
 async def get_analytics(period: Optional[str] = None):
     # Calculate date filter based on period
-    from datetime import timedelta
     
     query = {}
     if period:
