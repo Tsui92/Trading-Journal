@@ -419,9 +419,13 @@ const styles = StyleSheet.create({
     borderColor: '#333',
     borderRadius: 8,
     overflow: 'hidden',
+    minHeight: 50,
+    justifyContent: 'center',
   },
   picker: {
     color: '#fff',
+    height: 50,
+    fontSize: 16,
   },
   positionButtons: {
     flexDirection: 'row',
