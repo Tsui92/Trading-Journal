@@ -175,8 +175,26 @@ async def delete_trade(trade_id: str):
 
 
 @api_router.get("/analytics", response_model=AnalyticsResponse)
-async def get_analytics():
-    trades = await db.trades.find().to_list(1000)
+async def get_analytics(period: Optional[str] = None):
+    # Calculate date filter based on period
+    from datetime import timedelta
+    
+    query = {}
+    if period:
+        now = datetime.utcnow()
+        if period == "week":
+            start_date = now - timedelta(days=7)
+        elif period == "month":
+            start_date = now - timedelta(days=30)
+        elif period == "year":
+            start_date = now - timedelta(days=365)
+        else:
+            start_date = None
+        
+        if start_date:
+            query["trade_date"] = {"$gte": start_date}
+    
+    trades = await db.trades.find(query).to_list(1000)
     
     if not trades:
         return AnalyticsResponse(
