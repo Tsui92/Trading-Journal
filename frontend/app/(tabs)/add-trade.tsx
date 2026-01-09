@@ -141,6 +141,7 @@ export default function AddTradeScreen() {
         image,
         tags: selectedTags,
         playbook_id: selectedPlaybook,
+        rating,
         trade_date: tradeDate.toISOString(),
       };
 
