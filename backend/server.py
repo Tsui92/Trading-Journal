@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,9 +6,9 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List
-import uuid
+from typing import List, Optional, Dict, Any
 from datetime import datetime
+from bson import ObjectId
 
 
 ROOT_DIR = Path(__file__).parent
@@ -26,31 +26,246 @@ app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
 
+# Helper function to convert ObjectId to string
+def trade_helper(trade) -> dict:
+    return {
+        "id": str(trade["_id"]),
+        "symbol": trade["symbol"],
+        "position_type": trade["position_type"],
+        "entry_price": trade["entry_price"],
+        "exit_price": trade["exit_price"],
+        "lot_size": trade["lot_size"],
+        "risk_percentage": trade["risk_percentage"],
+        "profit_loss": trade["profit_loss"],
+        "strategy": trade.get("strategy", ""),
+        "comments": trade.get("comments", ""),
+        "image": trade.get("image", ""),
+        "trade_date": trade["trade_date"],
+        "created_at": trade["created_at"],
+    }
+
+
 # Define Models
-class StatusCheck(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+class TradeCreate(BaseModel):
+    symbol: str
+    position_type: str  # "Long" or "Short"
+    entry_price: float
+    exit_price: float
+    lot_size: float
+    risk_percentage: float
+    profit_loss: float
+    strategy: Optional[str] = ""
+    comments: Optional[str] = ""
+    image: Optional[str] = ""  # base64 encoded image
+    trade_date: datetime
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
 
-# Add your routes to the router instead of directly to app
+class TradeUpdate(BaseModel):
+    symbol: Optional[str] = None
+    position_type: Optional[str] = None
+    entry_price: Optional[float] = None
+    exit_price: Optional[float] = None
+    lot_size: Optional[float] = None
+    risk_percentage: Optional[float] = None
+    profit_loss: Optional[float] = None
+    strategy: Optional[str] = None
+    comments: Optional[str] = None
+    image: Optional[str] = None
+    trade_date: Optional[datetime] = None
+
+
+class Trade(BaseModel):
+    id: str
+    symbol: str
+    position_type: str
+    entry_price: float
+    exit_price: float
+    lot_size: float
+    risk_percentage: float
+    profit_loss: float
+    strategy: str
+    comments: str
+    image: str
+    trade_date: datetime
+    created_at: datetime
+
+
+class AnalyticsResponse(BaseModel):
+    total_trades: int
+    winning_trades: int
+    losing_trades: int
+    win_rate: float
+    total_profit_loss: float
+    average_profit: float
+    average_loss: float
+    best_trade: float
+    worst_trade: float
+    performance_by_symbol: Dict[str, Any]
+    performance_by_position: Dict[str, Any]
+    average_risk_percentage: float
+    total_lots_traded: float
+
+
+# Trade endpoints
+@api_router.post("/trades", response_model=Trade)
+async def create_trade(trade: TradeCreate):
+    trade_dict = trade.dict()
+    trade_dict["created_at"] = datetime.utcnow()
+    
+    result = await db.trades.insert_one(trade_dict)
+    created_trade = await db.trades.find_one({"_id": result.inserted_id})
+    
+    return trade_helper(created_trade)
+
+
+@api_router.get("/trades", response_model=List[Trade])
+async def get_trades(symbol: Optional[str] = None, position_type: Optional[str] = None):
+    query = {}
+    if symbol:
+        query["symbol"] = symbol
+    if position_type:
+        query["position_type"] = position_type
+    
+    trades = await db.trades.find(query).sort("trade_date", -1).to_list(1000)
+    return [trade_helper(trade) for trade in trades]
+
+
+@api_router.get("/trades/{trade_id}", response_model=Trade)
+async def get_trade(trade_id: str):
+    try:
+        trade = await db.trades.find_one({"_id": ObjectId(trade_id)})
+        if not trade:
+            raise HTTPException(status_code=404, detail="Trade not found")
+        return trade_helper(trade)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@api_router.put("/trades/{trade_id}", response_model=Trade)
+async def update_trade(trade_id: str, trade_update: TradeUpdate):
+    try:
+        update_data = {k: v for k, v in trade_update.dict().items() if v is not None}
+        
+        if not update_data:
+            raise HTTPException(status_code=400, detail="No fields to update")
+        
+        result = await db.trades.update_one(
+            {"_id": ObjectId(trade_id)},
+            {"$set": update_data}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Trade not found")
+        
+        updated_trade = await db.trades.find_one({"_id": ObjectId(trade_id)})
+        return trade_helper(updated_trade)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@api_router.delete("/trades/{trade_id}")
+async def delete_trade(trade_id: str):
+    try:
+        result = await db.trades.delete_one({"_id": ObjectId(trade_id)})
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Trade not found")
+        return {"message": "Trade deleted successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@api_router.get("/analytics", response_model=AnalyticsResponse)
+async def get_analytics():
+    trades = await db.trades.find().to_list(1000)
+    
+    if not trades:
+        return AnalyticsResponse(
+            total_trades=0,
+            winning_trades=0,
+            losing_trades=0,
+            win_rate=0.0,
+            total_profit_loss=0.0,
+            average_profit=0.0,
+            average_loss=0.0,
+            best_trade=0.0,
+            worst_trade=0.0,
+            performance_by_symbol={},
+            performance_by_position={},
+            average_risk_percentage=0.0,
+            total_lots_traded=0.0,
+        )
+    
+    total_trades = len(trades)
+    winning_trades = [t for t in trades if t["profit_loss"] > 0]
+    losing_trades = [t for t in trades if t["profit_loss"] < 0]
+    
+    winning_count = len(winning_trades)
+    losing_count = len(losing_trades)
+    win_rate = (winning_count / total_trades * 100) if total_trades > 0 else 0.0
+    
+    total_profit_loss = sum(t["profit_loss"] for t in trades)
+    average_profit = sum(t["profit_loss"] for t in winning_trades) / winning_count if winning_count > 0 else 0.0
+    average_loss = sum(t["profit_loss"] for t in losing_trades) / losing_count if losing_count > 0 else 0.0
+    
+    best_trade = max((t["profit_loss"] for t in trades), default=0.0)
+    worst_trade = min((t["profit_loss"] for t in trades), default=0.0)
+    
+    # Performance by symbol
+    symbol_stats = {}
+    for trade in trades:
+        symbol = trade["symbol"]
+        if symbol not in symbol_stats:
+            symbol_stats[symbol] = {"trades": 0, "profit_loss": 0.0, "wins": 0}
+        symbol_stats[symbol]["trades"] += 1
+        symbol_stats[symbol]["profit_loss"] += trade["profit_loss"]
+        if trade["profit_loss"] > 0:
+            symbol_stats[symbol]["wins"] += 1
+    
+    for symbol in symbol_stats:
+        symbol_stats[symbol]["win_rate"] = (
+            symbol_stats[symbol]["wins"] / symbol_stats[symbol]["trades"] * 100
+        )
+    
+    # Performance by position type
+    position_stats = {}
+    for trade in trades:
+        pos_type = trade["position_type"]
+        if pos_type not in position_stats:
+            position_stats[pos_type] = {"trades": 0, "profit_loss": 0.0, "wins": 0}
+        position_stats[pos_type]["trades"] += 1
+        position_stats[pos_type]["profit_loss"] += trade["profit_loss"]
+        if trade["profit_loss"] > 0:
+            position_stats[pos_type]["wins"] += 1
+    
+    for pos_type in position_stats:
+        position_stats[pos_type]["win_rate"] = (
+            position_stats[pos_type]["wins"] / position_stats[pos_type]["trades"] * 100
+        )
+    
+    average_risk = sum(t["risk_percentage"] for t in trades) / total_trades
+    total_lots = sum(t["lot_size"] for t in trades)
+    
+    return AnalyticsResponse(
+        total_trades=total_trades,
+        winning_trades=winning_count,
+        losing_trades=losing_count,
+        win_rate=win_rate,
+        total_profit_loss=total_profit_loss,
+        average_profit=average_profit,
+        average_loss=average_loss,
+        best_trade=best_trade,
+        worst_trade=worst_trade,
+        performance_by_symbol=symbol_stats,
+        performance_by_position=position_stats,
+        average_risk_percentage=average_risk,
+        total_lots_traded=total_lots,
+    )
+
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Trading Journal API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
 
 # Include the router in the main app
 app.include_router(api_router)

@@ -1,0 +1,355 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+  RefreshControl,
+  TextInput,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+
+const EXPO_PUBLIC_BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+
+interface Trade {
+  id: string;
+  symbol: string;
+  position_type: string;
+  entry_price: number;
+  exit_price: number;
+  lot_size: number;
+  risk_percentage: number;
+  profit_loss: number;
+  strategy: string;
+  comments: string;
+  image: string;
+  trade_date: string;
+  created_at: string;
+}
+
+export default function TradesScreen() {
+  const [trades, setTrades] = useState<Trade[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const router = useRouter();
+
+  const fetchTrades = async () => {
+    try {
+      const response = await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/trades`);
+      const data = await response.json();
+      setTrades(data);
+    } catch (error) {
+      console.error('Error fetching trades:', error);
+      Alert.alert('Error', 'Failed to fetch trades');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTrades();
+  }, []);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    fetchTrades();
+  }, []);
+
+  const deleteTrade = async (id: string) => {
+    Alert.alert(
+      'Delete Trade',
+      'Are you sure you want to delete this trade?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/trades/${id}`, {
+                method: 'DELETE',
+              });
+              fetchTrades();
+            } catch (error) {
+              console.error('Error deleting trade:', error);
+              Alert.alert('Error', 'Failed to delete trade');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const filteredTrades = trades.filter(
+    (trade) =>
+      trade.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      trade.position_type.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const renderTrade = ({ item }: { item: Trade }) => {
+    const isProfitable = item.profit_loss > 0;
+    const tradeDate = new Date(item.trade_date).toLocaleDateString();
+
+    return (
+      <TouchableOpacity
+        style={styles.tradeCard}
+        onPress={() => router.push(`/trade-detail?id=${item.id}`)}
+      >
+        <View style={styles.tradeHeader}>
+          <View style={styles.symbolContainer}>
+            <Text style={styles.symbol}>{item.symbol}</Text>
+            <View
+              style={[
+                styles.positionBadge,
+                item.position_type === 'Long'
+                  ? styles.longBadge
+                  : styles.shortBadge,
+              ]}
+            >
+              <Text style={styles.positionText}>{item.position_type}</Text>
+            </View>
+          </View>
+          <TouchableOpacity
+            onPress={() => deleteTrade(item.id)}
+            style={styles.deleteButton}
+          >
+            <Ionicons name="trash-outline" size={20} color="#ff4444" />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.tradeDetails}>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Entry:</Text>
+            <Text style={styles.detailValue}>${item.entry_price}</Text>
+          </View>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Exit:</Text>
+            <Text style={styles.detailValue}>${item.exit_price}</Text>
+          </View>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Lot Size:</Text>
+            <Text style={styles.detailValue}>{item.lot_size}</Text>
+          </View>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Risk:</Text>
+            <Text style={styles.detailValue}>{item.risk_percentage}%</Text>
+          </View>
+        </View>
+
+        <View style={styles.profitContainer}>
+          <Text
+            style={[
+              styles.profitText,
+              isProfitable ? styles.profitPositive : styles.profitNegative,
+            ]}
+          >
+            {isProfitable ? '+' : ''}${item.profit_loss.toFixed(2)}
+          </Text>
+          <Text style={styles.dateText}>{tradeDate}</Text>
+        </View>
+
+        {item.strategy && (
+          <Text style={styles.strategyText}>Strategy: {item.strategy}</Text>
+        )}
+      </TouchableOpacity>
+    );
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color="#4CAF50" />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.searchContainer}>
+        <Ionicons name="search" size={20} color="#888" style={styles.searchIcon} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search by symbol or type..."
+          placeholderTextColor="#666"
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+        />
+      </View>
+
+      {filteredTrades.length === 0 ? (
+        <View style={styles.emptyContainer}>
+          <Ionicons name="document-text-outline" size={64} color="#444" />
+          <Text style={styles.emptyText}>
+            {searchQuery ? 'No trades found' : 'No trades yet'}
+          </Text>
+          <Text style={styles.emptySubtext}>
+            {searchQuery
+              ? 'Try a different search'
+              : 'Add your first trade to get started'}
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredTrades}
+          renderItem={renderTrade}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#4CAF50"
+            />
+          }
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#0c0c0c',
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#0c0c0c',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1a1a1a',
+    margin: 16,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#333',
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+    color: '#fff',
+    fontSize: 16,
+    paddingVertical: 12,
+  },
+  listContent: {
+    padding: 16,
+  },
+  tradeCard: {
+    backgroundColor: '#1a1a1a',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#333',
+  },
+  tradeHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  symbolContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  symbol: {
+    color: '#fff',
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginRight: 8,
+  },
+  positionBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  longBadge: {
+    backgroundColor: 'rgba(76, 175, 80, 0.2)',
+  },
+  shortBadge: {
+    backgroundColor: 'rgba(255, 68, 68, 0.2)',
+  },
+  positionText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  deleteButton: {
+    padding: 8,
+  },
+  tradeDetails: {
+    marginBottom: 12,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  detailLabel: {
+    color: '#888',
+    fontSize: 14,
+  },
+  detailValue: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  profitContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 8,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#333',
+  },
+  profitText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  profitPositive: {
+    color: '#4CAF50',
+  },
+  profitNegative: {
+    color: '#ff4444',
+  },
+  dateText: {
+    color: '#888',
+    fontSize: 12,
+  },
+  strategyText: {
+    color: '#888',
+    fontSize: 12,
+    marginTop: 8,
+    fontStyle: 'italic',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 32,
+  },
+  emptyText: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginTop: 16,
+  },
+  emptySubtext: {
+    color: '#888',
+    fontSize: 14,
+    marginTop: 8,
+    textAlign: 'center',
+  },
+});
