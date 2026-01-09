@@ -89,6 +89,77 @@ export default function TradesScreen() {
     );
   };
 
+  const exportToCSV = async () => {
+    if (trades.length === 0) {
+      Alert.alert('No Data', 'There are no trades to export');
+      return;
+    }
+
+    try {
+      // Create CSV header
+      const headers = [
+        'Date',
+        'Symbol',
+        'Position',
+        'Entry Price',
+        'Exit Price',
+        'Lot Size',
+        'Risk %',
+        'Profit/Loss',
+        'Strategy',
+        'Comments',
+      ];
+
+      // Create CSV rows
+      const rows = trades.map((trade) => [
+        new Date(trade.trade_date).toLocaleDateString(),
+        trade.symbol,
+        trade.position_type,
+        trade.entry_price.toString(),
+        trade.exit_price.toString(),
+        trade.lot_size.toString(),
+        trade.risk_percentage.toString(),
+        trade.profit_loss.toString(),
+        `"${trade.strategy || ''}"`,
+        `"${trade.comments || ''}"`,
+      ]);
+
+      // Combine headers and rows
+      const csvContent = [
+        headers.join(','),
+        ...rows.map((row) => row.join(',')),
+      ].join('\n');
+
+      // Create filename with current date
+      const dateStr = new Date().toISOString().split('T')[0];
+      const filename = `trading-journal-${dateStr}.csv`;
+      const fileUri = `${FileSystem.documentDirectory}${filename}`;
+
+      // Write file
+      await FileSystem.writeAsStringAsync(fileUri, csvContent, {
+        encoding: FileSystem.EncodingType.UTF8,
+      });
+
+      // Check if sharing is available
+      const isAvailable = await Sharing.isAvailableAsync();
+      if (isAvailable) {
+        await Sharing.shareAsync(fileUri, {
+          mimeType: 'text/csv',
+          dialogTitle: 'Export Trading Journal',
+        });
+      } else {
+        Alert.alert(
+          'Success',
+          `Trades exported to ${filename}`,
+          [{ text: 'OK' }]
+        );
+      }
+    } catch (error) {
+      console.error('Error exporting trades:', error);
+      Alert.alert('Error', 'Failed to export trades');
+    }
+  };
+
   const filteredTrades = trades.filter(
     (trade) =>
       trade.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
