@@ -42,6 +42,7 @@ def trade_helper(trade) -> dict:
         "image": trade.get("image", ""),
         "tags": trade.get("tags", []),
         "playbook_id": trade.get("playbook_id", ""),
+        "rating": trade.get("rating", 0),
         "trade_date": trade["trade_date"],
         "created_at": trade["created_at"],
     }
