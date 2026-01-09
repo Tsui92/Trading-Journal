@@ -72,6 +72,8 @@ class TradeCreate(BaseModel):
     strategy: Optional[str] = ""
     comments: Optional[str] = ""
     image: Optional[str] = ""  # base64 encoded image
+    tags: Optional[List[str]] = []
+    playbook_id: Optional[str] = ""
     trade_date: datetime
 
 
@@ -86,6 +88,8 @@ class TradeUpdate(BaseModel):
     strategy: Optional[str] = None
     comments: Optional[str] = None
     image: Optional[str] = None
+    tags: Optional[List[str]] = None
+    playbook_id: Optional[str] = None
     trade_date: Optional[datetime] = None
 
 
@@ -101,7 +105,38 @@ class Trade(BaseModel):
     strategy: str
     comments: str
     image: str
+    tags: List[str]
+    playbook_id: str
     trade_date: datetime
+    created_at: datetime
+
+
+class PlaybookCreate(BaseModel):
+    name: str
+    description: Optional[str] = ""
+    entry_rules: Optional[str] = ""
+    exit_rules: Optional[str] = ""
+    risk_management: Optional[str] = ""
+    notes: Optional[str] = ""
+
+
+class PlaybookUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    entry_rules: Optional[str] = None
+    exit_rules: Optional[str] = None
+    risk_management: Optional[str] = None
+    notes: Optional[str] = None
+
+
+class Playbook(BaseModel):
+    id: str
+    name: str
+    description: str
+    entry_rules: str
+    exit_rules: str
+    risk_management: str
+    notes: str
     created_at: datetime
 
 
