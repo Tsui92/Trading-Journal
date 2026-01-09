@@ -27,6 +27,12 @@ export default function AddTradeScreen() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [showSymbolModal, setShowSymbolModal] = useState(false);
+  const [showTagsModal, setShowTagsModal] = useState(false);
+  const [showPlaybookModal, setShowPlaybookModal] = useState(false);
+
+  // Tags and Playbooks data
+  const [availableTags, setAvailableTags] = useState<any>({});
+  const [playbooks, setPlaybooks] = useState<any[]>([]);
 
   // Form state
   const [symbol, setSymbol] = useState('US100');
@@ -42,6 +48,28 @@ export default function AddTradeScreen() {
   const [tradeDate, setTradeDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [image, setImage] = useState('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedPlaybook, setSelectedPlaybook] = useState('');
+
+  // Fetch tags and playbooks on mount
+  React.useEffect(() => {
+    fetchTagsAndPlaybooks();
+  }, []);
+
+  const fetchTagsAndPlaybooks = async () => {
+    try {
+      const [tagsResponse, playbooksResponse] = await Promise.all([
+        fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/tags`),
+        fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/playbooks`),
+      ]);
+      const tagsData = await tagsResponse.json();
+      const playbooksData = await playbooksResponse.json();
+      setAvailableTags(tagsData);
+      setPlaybooks(playbooksData);
+    } catch (error) {
+      console.error('Error fetching tags/playbooks:', error);
+    }
+  };
 
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
