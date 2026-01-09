@@ -20,6 +20,14 @@ export default function RootLayout() {
           presentation: 'card',
         }}
       />
+      <Stack.Screen
+        name="edit-trade"
+        options={{
+          headerShown: false,
+          title: 'Edit Trade',
+          presentation: 'card',
+        }}
+      />
     </Stack>
   );
 }
