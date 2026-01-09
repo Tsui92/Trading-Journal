@@ -65,7 +65,17 @@ export default function EditTradeScreen() {
       setExitPrice(data.exit_price.toString());
       setLotSize(data.lot_size.toString());
       setRiskPercentage(data.risk_percentage.toString());
-      setProfitLoss(data.profit_loss.toString());
+      
+      // Handle profit/loss - determine type and amount
+      const plValue = data.profit_loss;
+      if (plValue >= 0) {
+        setProfitLossType('Profit');
+        setProfitLossAmount(plValue.toString());
+      } else {
+        setProfitLossType('Loss');
+        setProfitLossAmount(Math.abs(plValue).toString());
+      }
+      
       setStrategy(data.strategy || '');
       setComments(data.comments || '');
       setImage(data.image || '');
