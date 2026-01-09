@@ -369,14 +369,55 @@ export default function EditTradeScreen() {
 
         {/* Profit/Loss */}
         <View style={styles.inputGroup}>
-          <Text style={styles.label}>Profit/Loss ($) *</Text>
+          <Text style={styles.label}>Result *</Text>
+          <View style={styles.positionButtons}>
+            <TouchableOpacity
+              style={[
+                styles.positionButton,
+                profitLossType === 'Profit' && styles.positionButtonActive,
+                profitLossType === 'Profit' && styles.longButton,
+              ]}
+              onPress={() => setProfitLossType('Profit')}
+            >
+              <Text
+                style={[
+                  styles.positionButtonText,
+                  profitLossType === 'Profit' && styles.positionButtonTextActive,
+                ]}
+              >
+                Profit
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.positionButton,
+                profitLossType === 'Loss' && styles.positionButtonActive,
+                profitLossType === 'Loss' && styles.shortButton,
+              ]}
+              onPress={() => setProfitLossType('Loss')}
+            >
+              <Text
+                style={[
+                  styles.positionButtonText,
+                  profitLossType === 'Loss' && styles.positionButtonTextActive,
+                ]}
+              >
+                Loss
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Amount */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Amount ($) *</Text>
           <TextInput
             style={styles.input}
-            placeholder="e.g., 150.25 or -75.50"
+            placeholder="e.g., 150.25"
             placeholderTextColor="#666"
-            keyboardType="numeric"
-            value={profitLoss}
-            onChangeText={setProfitLoss}
+            keyboardType="decimal-pad"
+            value={profitLossAmount}
+            onChangeText={setProfitLossAmount}
           />
         </View>
 
