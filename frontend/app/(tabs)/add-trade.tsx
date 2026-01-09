@@ -907,4 +907,19 @@ const styles = StyleSheet.create({
     paddingLeft: 20,
     backgroundColor: '#0c0c0c',
   },
+  starsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+  },
+  starButton: {
+    padding: 4,
+  },
+  ratingHint: {
+    color: '#888',
+    fontSize: 12,
+    textAlign: 'center',
+    marginTop: 4,
+  },
 });
