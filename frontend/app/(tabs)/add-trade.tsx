@@ -451,6 +451,54 @@ export default function AddTradeScreen() {
           />
         </View>
 
+        {/* Tags */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Tags (Optional)</Text>
+          <TouchableOpacity
+            style={styles.selectorButton}
+            onPress={() => setShowTagsModal(true)}
+          >
+            <Text style={styles.selectorButtonText}>
+              {selectedTags.length > 0 
+                ? `${selectedTags.length} tags selected`
+                : 'Select tags...'}
+            </Text>
+            <Ionicons name="pricetags-outline" size={20} color="#888" />
+          </TouchableOpacity>
+          {selectedTags.length > 0 && (
+            <View style={styles.tagsContainer}>
+              {selectedTags.map((tag) => (
+                <View key={tag} style={styles.tagBadge}>
+                  <Text style={styles.tagText}>{tag}</Text>
+                  <TouchableOpacity
+                    onPress={() => setSelectedTags(selectedTags.filter(t => t !== tag))}
+                  >
+                    <Ionicons name="close-circle" size={16} color="#888" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+
+        {/* Playbook */}
+        {playbooks.length > 0 && (
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Playbook (Optional)</Text>
+            <TouchableOpacity
+              style={styles.selectorButton}
+              onPress={() => setShowPlaybookModal(true)}
+            >
+              <Text style={styles.selectorButtonText}>
+                {selectedPlaybook
+                  ? playbooks.find(p => p.id === selectedPlaybook)?.name
+                  : 'Select playbook...'}
+              </Text>
+              <Ionicons name="book-outline" size={20} color="#888" />
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* Image Upload */}
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Screenshot/Chart</Text>
