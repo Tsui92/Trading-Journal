@@ -469,6 +469,67 @@ const styles = StyleSheet.create({
     height: 50,
     fontSize: 16,
   },
+  selectorButton: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#1a1a1a',
+    borderWidth: 1,
+    borderColor: '#333',
+    borderRadius: 8,
+    padding: 16,
+    minHeight: 50,
+  },
+  selectorButtonText: {
+    color: '#fff',
+    fontSize: 16,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#1a1a1a',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '70%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: '#333',
+  },
+  modalTitle: {
+    color: '#fff',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  modalScrollView: {
+    maxHeight: 400,
+  },
+  symbolOption: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: '#333',
+  },
+  symbolOptionSelected: {
+    backgroundColor: 'rgba(76, 175, 80, 0.1)',
+  },
+  symbolOptionText: {
+    color: '#fff',
+    fontSize: 18,
+  },
+  symbolOptionTextSelected: {
+    color: '#4CAF50',
+    fontWeight: 'bold',
+  },
   positionButtons: {
     flexDirection: 'row',
     gap: 12,
