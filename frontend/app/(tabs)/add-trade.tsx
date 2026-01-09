@@ -156,21 +156,62 @@ export default function AddTradeScreen() {
       >
         <Text style={styles.title}>Add New Trade</Text>
 
-        {/* Symbol Picker */}
+        {/* Symbol Picker Modal */}
+        <Modal
+          visible={showSymbolModal}
+          transparent={true}
+          animationType="slide"
+          onRequestClose={() => setShowSymbolModal(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Select Symbol</Text>
+                <TouchableOpacity onPress={() => setShowSymbolModal(false)}>
+                  <Ionicons name="close" size={28} color="#fff" />
+                </TouchableOpacity>
+              </View>
+              <ScrollView style={styles.modalScrollView}>
+                {SYMBOLS.map((sym) => (
+                  <TouchableOpacity
+                    key={sym}
+                    style={[
+                      styles.symbolOption,
+                      symbol === sym && styles.symbolOptionSelected,
+                    ]}
+                    onPress={() => {
+                      setSymbol(sym);
+                      setShowSymbolModal(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.symbolOptionText,
+                        symbol === sym && styles.symbolOptionTextSelected,
+                      ]}
+                    >
+                      {sym}
+                    </Text>
+                    {symbol === sym && (
+                      <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
+                    )}
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Symbol Selector */}
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Symbol *</Text>
-          <View style={styles.pickerContainer}>
-            <Picker
-              selectedValue={symbol}
-              onValueChange={setSymbol}
-              style={styles.picker}
-              dropdownIconColor="#fff"
-            >
-              {SYMBOLS.map((sym) => (
-                <Picker.Item key={sym} label={sym} value={sym} />
-              ))}
-            </Picker>
-          </View>
+          <TouchableOpacity
+            style={styles.selectorButton}
+            onPress={() => setShowSymbolModal(true)}
+          >
+            <Text style={styles.selectorButtonText}>{symbol}</Text>
+            <Ionicons name="chevron-down" size={20} color="#888" />
+          </TouchableOpacity>
         </View>
 
         {/* Position Type */}
