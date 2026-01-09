@@ -10,6 +10,8 @@ import {
   RefreshControl,
   TextInput,
   Share,
+  Modal,
+  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
