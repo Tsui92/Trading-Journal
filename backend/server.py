@@ -75,6 +75,7 @@ class TradeCreate(BaseModel):
     image: Optional[str] = ""  # base64 encoded image
     tags: Optional[List[str]] = []
     playbook_id: Optional[str] = ""
+    rating: Optional[int] = 0  # 0-5 stars
     trade_date: datetime
 
 
@@ -91,6 +92,7 @@ class TradeUpdate(BaseModel):
     image: Optional[str] = None
     tags: Optional[List[str]] = None
     playbook_id: Optional[str] = None
+    rating: Optional[int] = None
     trade_date: Optional[datetime] = None
 
 
@@ -108,6 +110,7 @@ class Trade(BaseModel):
     image: str
     tags: List[str]
     playbook_id: str
+    rating: int
     trade_date: datetime
     created_at: datetime
 
