@@ -239,6 +239,101 @@ export default function AddTradeScreen() {
           </View>
         </Modal>
 
+        {/* Tags Modal */}
+        <Modal
+          visible={showTagsModal}
+          transparent={true}
+          animationType="slide"
+          onRequestClose={() => setShowTagsModal(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Select Tags</Text>
+                <TouchableOpacity onPress={() => setShowTagsModal(false)}>
+                  <Ionicons name="close" size={28} color="#fff" />
+                </TouchableOpacity>
+              </View>
+              <ScrollView style={styles.modalScrollView}>
+                {Object.entries(availableTags).map(([category, tags]) => (
+                  <View key={category}>
+                    <Text style={styles.categoryTitle}>{category.toUpperCase()}</Text>
+                    {(tags as string[]).map((tag) => (
+                      <TouchableOpacity
+                        key={tag}
+                        style={styles.symbolOption}
+                        onPress={() => {
+                          if (selectedTags.includes(tag)) {
+                            setSelectedTags(selectedTags.filter(t => t !== tag));
+                          } else {
+                            setSelectedTags([...selectedTags, tag]);
+                          }
+                        }}
+                      >
+                        <Text style={styles.symbolOptionText}>{tag}</Text>
+                        {selectedTags.includes(tag) && (
+                          <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
+                        )}
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Playbook Modal */}
+        <Modal
+          visible={showPlaybookModal}
+          transparent={true}
+          animationType="slide"
+          onRequestClose={() => setShowPlaybookModal(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Select Playbook</Text>
+                <TouchableOpacity onPress={() => setShowPlaybookModal(false)}>
+                  <Ionicons name="close" size={28} color="#fff" />
+                </TouchableOpacity>
+              </View>
+              <ScrollView style={styles.modalScrollView}>
+                <TouchableOpacity
+                  style={styles.symbolOption}
+                  onPress={() => {
+                    setSelectedPlaybook('');
+                    setShowPlaybookModal(false);
+                  }}
+                >
+                  <Text style={styles.symbolOptionText}>None</Text>
+                  {!selectedPlaybook && (
+                    <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
+                  )}
+                </TouchableOpacity>
+                {playbooks.map((pb) => (
+                  <TouchableOpacity
+                    key={pb.id}
+                    style={[
+                      styles.symbolOption,
+                      selectedPlaybook === pb.id && styles.symbolOptionSelected,
+                    ]}
+                    onPress={() => {
+                      setSelectedPlaybook(pb.id);
+                      setShowPlaybookModal(false);
+                    }}
+                  >
+                    <Text style={styles.symbolOptionText}>{pb.name}</Text>
+                    {selectedPlaybook === pb.id && (
+                      <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
+                    )}
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
+
         {/* Symbol Selector */}
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Symbol *</Text>
