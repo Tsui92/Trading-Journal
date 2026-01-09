@@ -6,11 +6,19 @@ import {
   ScrollView,
   ActivityIndicator,
   Dimensions,
+  TouchableOpacity,
 } from 'react-native';
 import { BarChart, PieChart } from 'react-native-gifted-charts';
 
 const EXPO_PUBLIC_BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 const screenWidth = Dimensions.get('window').width;
+
+const TIME_PERIODS = [
+  { label: 'All Time', value: '' },
+  { label: 'This Week', value: 'week' },
+  { label: 'This Month', value: 'month' },
+  { label: 'This Year', value: 'year' },
+];
 
 interface AnalyticsData {
   total_trades: number;
@@ -31,14 +39,19 @@ interface AnalyticsData {
 export default function AnalyticsScreen() {
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selectedPeriod, setSelectedPeriod] = useState('');
 
   useEffect(() => {
     fetchAnalytics();
-  }, []);
+  }, [selectedPeriod]);
 
   const fetchAnalytics = async () => {
+    setLoading(true);
     try {
-      const response = await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/analytics`);
+      const url = selectedPeriod 
+        ? `${EXPO_PUBLIC_BACKEND_URL}/api/analytics?period=${selectedPeriod}`
+        : `${EXPO_PUBLIC_BACKEND_URL}/api/analytics`;
+      const response = await fetch(url);
       const data = await response.json();
       setAnalytics(data);
     } catch (error) {
