@@ -41,6 +41,9 @@ export default function TradesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showFilterModal, setShowFilterModal] = useState(false);
+  const [selectedFilterTags, setSelectedFilterTags] = useState<string[]>([]);
+  const [availableTags, setAvailableTags] = useState<any>({});
   const router = useRouter();
 
   const fetchTrades = async () => {
@@ -57,8 +60,19 @@ export default function TradesScreen() {
     }
   };
 
+  const fetchTags = async () => {
+    try {
+      const response = await fetch(`${EXPO_PUBLIC_BACKEND_URL}/api/tags`);
+      const data = await response.json();
+      setAvailableTags(data);
+    } catch (error) {
+      console.error('Error fetching tags:', error);
+    }
+  };
+
   useEffect(() => {
     fetchTrades();
+    fetchTags();
   }, []);
 
   const onRefresh = useCallback(() => {
